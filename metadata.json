@@ -1,0 +1,6 @@
+{
+  "name": "Ndweli's Slushies",
+  "description": "Fresh ice-cold slushies in Gaba Kanganama (Maheleheleni) — Plain R15 or With Extras R20 (Sweets or Fruit). Order directly via WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
