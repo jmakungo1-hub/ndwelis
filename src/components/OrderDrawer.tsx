@@ -18,6 +18,8 @@ import {
   SHOP_LOCATION,
   buildWhatsAppHref,
   createReceiptCanvasDataUrl,
+  formatExtraLabel,
+  formatMixFlavoursLabel,
   formatWhatsAppOrderMessage,
   generateOrderRef,
 } from '../data/menu';
@@ -206,11 +208,11 @@ export function OrderDrawer({
                   {items.map((item) => {
                     const label =
                       item.isMix && item.mixedFlavours?.length
-                        ? `Mix (${item.mixedFlavours.join(' + ')})`
+                        ? `Mix (${formatMixFlavoursLabel(item.mixedFlavours)})`
                         : `${item.flavourName} Slushy`;
                     const styleText =
                       item.style === 'extras'
-                        ? `With Extras (${item.extraChoice === 'fruit' ? 'Fruit' : 'Sweets'})`
+                        ? `With Extras (${formatExtraLabel(item.extraChoice)})`
                         : 'Plain';
 
                     return (
@@ -274,7 +276,7 @@ export function OrderDrawer({
                 {items.map((item) => {
                   const title =
                     item.isMix && item.mixedFlavours?.length
-                      ? `Mixed Slushy (${item.mixedFlavours.join(' + ')})`
+                      ? `Mixed Slushy (${formatMixFlavoursLabel(item.mixedFlavours)})`
                       : `${item.flavourName} Slushy`;
 
                   return (
@@ -285,7 +287,7 @@ export function OrderDrawer({
                         </h3>
                         <p className="mt-0.5 text-xs text-slate-600">
                           {item.style === 'extras'
-                            ? `With Extras (${item.extraChoice === 'fruit' ? 'Fruit' : 'Sweets'})`
+                            ? `With Extras (${formatExtraLabel(item.extraChoice)})`
                             : 'Plain'}
                           {' · '}
                           <span className="tabular-nums">R{item.unitPrice} each</span>

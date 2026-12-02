@@ -4,10 +4,11 @@ import blueberryImg from '../assets/images/slushy_blueberry_1796137470090.jpg';
 import naartjieImg from '../assets/images/slushy_naartjie_1796137470398.jpg';
 import pineappleImg from '../assets/images/slushy_pineapple_1796137472113.jpg';
 import creamSodaImg from '../assets/images/slushy_cream_soda_1796137470481.jpg';
+import halfAndHalfMixImg from '../assets/images/slushy_half_and_half_mix_1796193759886.jpg';
 
 export type SlushyCategory = 'berry-citrus' | 'tropical-classic';
 export type SlushyStyle = 'plain' | 'extras';
-export type ExtraChoice = 'sweets' | 'fruit';
+export type ExtraChoice = 'sweets' | 'fruit' | 'both';
 
 export interface FlavourItem {
   id: string;
@@ -38,6 +39,7 @@ export const EXTRAS_PRICE = 20;
 export const SHOP_LOCATION = 'Gaba Kanganama (Maheleheleni)';
 export const DEFAULT_WHATSAPP_PHONE = '27842608773';
 export const HERO_IMAGE = heroSlushiesImg;
+export const MIX_IMAGE = halfAndHalfMixImg;
 
 export const FLAVOURS: FlavourItem[] = [
   {
@@ -94,6 +96,19 @@ export const FLAVOURS: FlavourItem[] = [
 
 export function getUnitPrice(style: SlushyStyle): number {
   return style === 'extras' ? EXTRAS_PRICE : PLAIN_PRICE;
+}
+
+export function formatExtraLabel(extraChoice?: ExtraChoice): string {
+  if (extraChoice === 'fruit') return 'Fruit';
+  if (extraChoice === 'both') return 'Sweets & Fruit';
+  return 'Sweets';
+}
+
+export function formatMixFlavoursLabel(mixedFlavours: string[]): string {
+  if (mixedFlavours.length === 2) {
+    return `Half ${mixedFlavours[0]} + Half ${mixedFlavours[1]}`;
+  }
+  return mixedFlavours.join(' + ');
 }
 
 export function buildOrderKey(
@@ -162,11 +177,12 @@ export function formatWhatsAppOrderMessage({
   items.forEach((item, index) => {
     const styleText =
       item.style === 'extras'
-        ? `With Extras (${item.extraChoice === 'fruit' ? 'Fruit' : 'Sweets'})`
+        ? `With Extras (${formatExtraLabel(item.extraChoice)})`
         : 'Plain';
-    const label = item.isMix && item.mixedFlavours?.length
-      ? `Mixed Slushy (${item.mixedFlavours.join(' + ')})`
-      : `${item.flavourName} Slushy`;
+    const label =
+      item.isMix && item.mixedFlavours?.length
+        ? `Mixed Slushy (${formatMixFlavoursLabel(item.mixedFlavours)})`
+        : `${item.flavourName} Slushy`;
     const lineTotal = item.unitPrice * item.quantity;
     lines.push(
       `${index + 1}. ${item.quantity}x ${label} — ${styleText} (R${item.unitPrice} each) = R${lineTotal}`
@@ -221,11 +237,9 @@ export function createReceiptCanvasDataUrl(params: {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  // Clean paper background
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle border
   ctx.strokeStyle = '#cbd5e1';
   ctx.lineWidth = 2;
   ctx.strokeRect(20, 20, width - 40, height - 40);
@@ -243,7 +257,6 @@ export function createReceiptCanvasDataUrl(params: {
   y += 24;
   ctx.fillText('WhatsApp: +27 84 260 8773', 48, y);
 
-  // Divider
   y += 24;
   ctx.strokeStyle = '#e2e8f0';
   ctx.lineWidth = 1.5;
@@ -277,7 +290,6 @@ export function createReceiptCanvasDataUrl(params: {
     ctx.fillText(`Note: ${note.trim().slice(0, 52)}`, 48, y);
   }
 
-  // Divider
   y += 22;
   ctx.strokeStyle = '#e2e8f0';
   ctx.beginPath();
@@ -289,11 +301,11 @@ export function createReceiptCanvasDataUrl(params: {
   items.forEach((item) => {
     const title =
       item.isMix && item.mixedFlavours?.length
-        ? `${item.quantity}x Mix (${item.mixedFlavours.join(' + ')})`
+        ? `${item.quantity}x Mix (${formatMixFlavoursLabel(item.mixedFlavours)})`
         : `${item.quantity}x ${item.flavourName} Slushy`;
     const styleLabel =
       item.style === 'extras'
-        ? `With Extras (${item.extraChoice === 'fruit' ? 'Fruit' : 'Sweets'}) · R${item.unitPrice} each`
+        ? `With Extras (${formatExtraLabel(item.extraChoice)}) · R${item.unitPrice} each`
         : `Plain · R${item.unitPrice} each`;
     const rowTotal = `R${item.unitPrice * item.quantity}`;
 
@@ -313,7 +325,6 @@ export function createReceiptCanvasDataUrl(params: {
     y += lineHeight;
   });
 
-  // Total divider
   y += 6;
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 1.5;
@@ -334,7 +345,7 @@ export function createReceiptCanvasDataUrl(params: {
   y += 34;
   ctx.fillStyle = '#64748b';
   ctx.font = '14px sans-serif';
-  ctx.fillText('Thank you for supporting Ndweli\'s Slushies!', 48, y);
+  ctx.fillText("Thank you for supporting Ndweli's Slushies!", 48, y);
 
   return canvas.toDataURL('image/png');
 }

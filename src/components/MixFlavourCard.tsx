@@ -4,7 +4,7 @@ import {
   EXTRAS_PRICE,
   ExtraChoice,
   FLAVOURS,
-  HERO_IMAGE,
+  MIX_IMAGE,
   MIX_PRICE,
   SlushyStyle,
   getUnitPrice,
@@ -24,7 +24,7 @@ export function MixFlavourCard({
   bagCountForMix,
   onAddMixToBag,
 }: MixFlavourCardProps) {
-  const [selectedIds, setSelectedIds] = useState<string[]>(['raspberry', 'pineapple']);
+  const [selectedIds, setSelectedIds] = useState<string[]>(['raspberry', 'cream-soda']);
   const [style, setStyle] = useState<SlushyStyle>('plain');
   const [extraChoice, setExtraChoice] = useState<ExtraChoice>('sweets');
   const [imageFailed, setImageFailed] = useState(false);
@@ -52,8 +52,8 @@ export function MixFlavourCard({
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
         {!imageFailed ? (
           <img
-            src={HERO_IMAGE}
-            alt="Mix two or more slushy flavours in one cup"
+            src={MIX_IMAGE}
+            alt="Half raspberry and half cream soda slushy topped with sweets alongside half blueberry and half naartjie topped with fruit"
             referrerPolicy="no-referrer"
             onError={() => setImageFailed(true)}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
@@ -61,7 +61,7 @@ export function MixFlavourCard({
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-rose-100 via-amber-100 to-emerald-100 p-6 text-center text-slate-900">
             <CupSoda className="h-10 w-10 opacity-80" aria-hidden="true" />
-            <span className="font-display text-lg font-semibold">Mix Flavours Slushy</span>
+            <span className="font-display text-lg font-semibold">Half &amp; Half Mix</span>
           </div>
         )}
       </div>
@@ -70,7 +70,7 @@ export function MixFlavourCard({
         <div>
           <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
             <div className="flex items-center gap-2">
-              <span>Custom Blend</span>
+              <span>Half &amp; Half Blend</span>
               <span aria-hidden="true">·</span>
               <span>Crushed Ice</span>
             </div>
@@ -91,7 +91,8 @@ export function MixFlavourCard({
           </div>
 
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            Pick 2 or more flavours to swirl together in one cup for R{MIX_PRICE}.
+            Mix 2 or more flavours — like half Raspberry &amp; half Cream Soda, or half Blueberry
+            &amp; half Naartjie.
           </p>
 
           <div className="mt-3">
@@ -161,12 +162,12 @@ export function MixFlavourCard({
             <div
               role="group"
               aria-label="Mixed slushy extra topping"
-              className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1"
+              className="grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1"
             >
               <button
                 type="button"
                 onClick={() => setExtraChoice('sweets')}
-                className={`min-h-[36px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[36px] rounded-md px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   extraChoice === 'sweets'
                     ? 'bg-slate-900 text-white'
                     : 'text-slate-600 hover:text-slate-900'
@@ -177,13 +178,24 @@ export function MixFlavourCard({
               <button
                 type="button"
                 onClick={() => setExtraChoice('fruit')}
-                className={`min-h-[36px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[36px] rounded-md px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   extraChoice === 'fruit'
                     ? 'bg-slate-900 text-white'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Fruit
+              </button>
+              <button
+                type="button"
+                onClick={() => setExtraChoice('both')}
+                className={`min-h-[36px] rounded-md px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  extraChoice === 'both'
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Both
               </button>
             </div>
           )}

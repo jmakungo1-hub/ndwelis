@@ -117,12 +117,12 @@ export function FlavourCard({
             <div
               role="group"
               aria-label={`${flavour.name} extra topping`}
-              className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1"
+              className="grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1"
             >
               <button
                 type="button"
                 onClick={() => setExtraChoice('sweets')}
-                className={`min-h-[36px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[36px] rounded-md px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   extraChoice === 'sweets'
                     ? 'bg-slate-900 text-white'
                     : 'text-slate-600 hover:text-slate-900'
@@ -133,13 +133,24 @@ export function FlavourCard({
               <button
                 type="button"
                 onClick={() => setExtraChoice('fruit')}
-                className={`min-h-[36px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[36px] rounded-md px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   extraChoice === 'fruit'
                     ? 'bg-slate-900 text-white'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Fruit
+              </button>
+              <button
+                type="button"
+                onClick={() => setExtraChoice('both')}
+                className={`min-h-[36px] rounded-md px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  extraChoice === 'both'
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Both
               </button>
             </div>
           )}
