@@ -24,6 +24,8 @@ export interface OrderLineItem {
   key: string;
   flavourId: string;
   flavourName: string;
+  isMix?: boolean;
+  mixedFlavours?: string[];
   style: SlushyStyle;
   extraChoice?: ExtraChoice;
   quantity: number;
@@ -31,6 +33,7 @@ export interface OrderLineItem {
 }
 
 export const PLAIN_PRICE = 15;
+export const MIX_PRICE = 15;
 export const EXTRAS_PRICE = 20;
 export const SHOP_LOCATION = 'Gaba Kanganama (Maheleheleni)';
 export const DEFAULT_WHATSAPP_PHONE = '27842608773';
@@ -103,6 +106,22 @@ export function buildOrderKey(
     : `${flavourId}__plain`;
 }
 
+export function buildMixOrderKey(
+  flavourIds: string[],
+  style: SlushyStyle,
+  extraChoice?: ExtraChoice
+): string {
+  const sortedIds = [...flavourIds].sort().join('-');
+  return style === 'extras'
+    ? `mix__${sortedIds}__extras__${extraChoice ?? 'sweets'}`
+    : `mix__${sortedIds}__plain`;
+}
+
+export function generateOrderRef(): string {
+  const code = Math.floor(1000 + Math.random() * 9000);
+  return `NS-${code}`;
+}
+
 /**
  * Normalizes a phone number into international digits suitable for wa.me links.
  * Converts local South African numbers starting with 0 (e.g. 072 123 4567) to 27721234567.
@@ -123,12 +142,16 @@ export interface WhatsAppMessageInput {
   items: OrderLineItem[];
   customerName?: string;
   note?: string;
+  includeReceipt?: boolean;
+  orderRef?: string;
 }
 
 export function formatWhatsAppOrderMessage({
   items,
   customerName,
   note,
+  includeReceipt,
+  orderRef,
 }: WhatsAppMessageInput): string {
   const total = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const lines: string[] = [
@@ -141,9 +164,12 @@ export function formatWhatsAppOrderMessage({
       item.style === 'extras'
         ? `With Extras (${item.extraChoice === 'fruit' ? 'Fruit' : 'Sweets'})`
         : 'Plain';
+    const label = item.isMix && item.mixedFlavours?.length
+      ? `Mixed Slushy (${item.mixedFlavours.join(' + ')})`
+      : `${item.flavourName} Slushy`;
     const lineTotal = item.unitPrice * item.quantity;
     lines.push(
-      `${index + 1}. ${item.quantity}x ${item.flavourName} Slushy — ${styleText} (R${item.unitPrice} each) = R${lineTotal}`
+      `${index + 1}. ${item.quantity}x ${label} — ${styleText} (R${item.unitPrice} each) = R${lineTotal}`
     );
   });
 
@@ -157,6 +183,9 @@ export function formatWhatsAppOrderMessage({
   if (note && note.trim()) {
     lines.push(`Note: ${note.trim()}`);
   }
+  if (includeReceipt) {
+    lines.push(`Receipt: Yes, please include a receipt${orderRef ? ` (${orderRef})` : ''}`);
+  }
 
   return lines.join('\n');
 }
@@ -168,4 +197,144 @@ export function buildWhatsAppHref(phoneRaw: string, message: string): string {
     return `https://wa.me/${digits}?text=${encoded}`;
   }
   return `https://wa.me/?text=${encoded}`;
+}
+
+export function createReceiptCanvasDataUrl(params: {
+  items: OrderLineItem[];
+  orderRef: string;
+  customerName?: string;
+  note?: string;
+  timestampLabel: string;
+}): string | null {
+  const { items, orderRef, customerName, note, timestampLabel } = params;
+  const width = 680;
+  const lineHeight = 32;
+  const itemLinesCount = items.reduce((acc, item) => {
+    return acc + (item.isMix && item.mixedFlavours && item.mixedFlavours.length > 2 ? 3 : 2);
+  }, 0);
+  const extraMetaLines = (customerName?.trim() ? 1 : 0) + (note?.trim() ? 1 : 0);
+  const height = 380 + itemLinesCount * 28 + extraMetaLines * 28;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  // Clean paper background
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle border
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(20, 20, width - 40, height - 40);
+
+  let y = 72;
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 28px sans-serif';
+  ctx.fillText("NDWELI'S SLUSHIES", 48, y);
+
+  y += 28;
+  ctx.fillStyle = '#475569';
+  ctx.font = '16px sans-serif';
+  ctx.fillText(SHOP_LOCATION, 48, y);
+
+  y += 24;
+  ctx.fillText('WhatsApp: +27 84 260 8773', 48, y);
+
+  // Divider
+  y += 24;
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(48, y);
+  ctx.lineTo(width - 48, y);
+  ctx.stroke();
+
+  y += 30;
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText(`Receipt #${orderRef}`, 48, y);
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = '14px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(timestampLabel, width - 48, y);
+  ctx.textAlign = 'left';
+
+  if (customerName?.trim()) {
+    y += 26;
+    ctx.fillStyle = '#334155';
+    ctx.font = '15px sans-serif';
+    ctx.fillText(`Customer: ${customerName.trim()}`, 48, y);
+  }
+
+  if (note?.trim()) {
+    y += 26;
+    ctx.fillStyle = '#334155';
+    ctx.font = '15px sans-serif';
+    ctx.fillText(`Note: ${note.trim().slice(0, 52)}`, 48, y);
+  }
+
+  // Divider
+  y += 22;
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.beginPath();
+  ctx.moveTo(48, y);
+  ctx.lineTo(width - 48, y);
+  ctx.stroke();
+
+  y += 32;
+  items.forEach((item) => {
+    const title =
+      item.isMix && item.mixedFlavours?.length
+        ? `${item.quantity}x Mix (${item.mixedFlavours.join(' + ')})`
+        : `${item.quantity}x ${item.flavourName} Slushy`;
+    const styleLabel =
+      item.style === 'extras'
+        ? `With Extras (${item.extraChoice === 'fruit' ? 'Fruit' : 'Sweets'}) · R${item.unitPrice} each`
+        : `Plain · R${item.unitPrice} each`;
+    const rowTotal = `R${item.unitPrice * item.quantity}`;
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText(title.slice(0, 44), 48, y);
+
+    ctx.textAlign = 'right';
+    ctx.fillText(rowTotal, width - 48, y);
+    ctx.textAlign = 'left';
+
+    y += 22;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '14px sans-serif';
+    ctx.fillText(styleLabel, 48, y);
+
+    y += lineHeight;
+  });
+
+  // Total divider
+  y += 6;
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(48, y);
+  ctx.lineTo(width - 48, y);
+  ctx.stroke();
+
+  const grandTotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  y += 36;
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('TOTAL', 48, y);
+  ctx.textAlign = 'right';
+  ctx.fillText(`R${grandTotal}`, width - 48, y);
+  ctx.textAlign = 'left';
+
+  y += 34;
+  ctx.fillStyle = '#64748b';
+  ctx.font = '14px sans-serif';
+  ctx.fillText('Thank you for supporting Ndweli\'s Slushies!', 48, y);
+
+  return canvas.toDataURL('image/png');
 }

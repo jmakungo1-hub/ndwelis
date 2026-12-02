@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CupSoda, MapPin, MessageCircle, ShoppingBag } from 'lucide-react';
 import { FlavourCard } from './components/FlavourCard';
+import { MixFlavourCard } from './components/MixFlavourCard';
 import { Navbar } from './components/Navbar';
 import { OrderDrawer } from './components/OrderDrawer';
 import {
@@ -10,16 +11,18 @@ import {
   FLAVOURS,
   FlavourItem,
   HERO_IMAGE,
+  MIX_PRICE,
   OrderLineItem,
   PLAIN_PRICE,
   SHOP_LOCATION,
   SlushyCategory,
   SlushyStyle,
+  buildMixOrderKey,
   buildOrderKey,
   getUnitPrice,
 } from './data/menu';
 
-type FilterValue = 'all' | SlushyCategory;
+type FilterValue = 'all' | SlushyCategory | 'mix';
 
 export default function App() {
   const [filter, setFilter] = useState<FilterValue>('all');
@@ -58,6 +61,39 @@ export default function App() {
     });
   };
 
+  const handleAddMixToBag = (
+    flavourIds: string[],
+    flavourNames: string[],
+    style: SlushyStyle,
+    extraChoice?: ExtraChoice
+  ) => {
+    const key = buildMixOrderKey(flavourIds, style, extraChoice);
+    const unitPrice = style === 'plain' ? MIX_PRICE : getUnitPrice(style);
+
+    setBagItems((prev) => {
+      const existing = prev.find((item) => item.key === key);
+      if (existing) {
+        return prev.map((item) =>
+          item.key === key ? { ...item, quantity: item.quantity + 1 } : item
+        );
+      }
+      return [
+        ...prev,
+        {
+          key,
+          flavourId: 'mix',
+          flavourName: `Mix (${flavourNames.join(' + ')})`,
+          isMix: true,
+          mixedFlavours: flavourNames,
+          style,
+          extraChoice,
+          quantity: 1,
+          unitPrice,
+        },
+      ];
+    });
+  };
+
   const handleUpdateQuantity = (key: string, delta: number) => {
     setBagItems((prev) =>
       prev
@@ -81,13 +117,20 @@ export default function App() {
   const filteredFlavours =
     filter === 'all'
       ? FLAVOURS
-      : FLAVOURS.filter((flavour) => flavour.category === filter);
+      : filter === 'mix'
+        ? []
+        : FLAVOURS.filter((flavour) => flavour.category === filter);
+
+  const showMixCard = filter === 'all' || filter === 'mix';
 
   const totalCups = bagItems.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = bagItems.reduce(
     (sum, item) => sum + item.unitPrice * item.quantity,
     0
   );
+  const bagCountForMix = bagItems
+    .filter((item) => item.isMix)
+    .reduce((sum, item) => sum + item.quantity, 0);
 
   return (
     <div id="top" className="min-h-screen bg-slate-50 text-slate-900">
@@ -114,8 +157,8 @@ export default function App() {
 
                 <p className="mt-4 text-base leading-relaxed text-slate-600">
                   Five favourite flavours — Raspberry, Blueberry, Naartjie, Pineapple, and
-                  Cream Soda. Pick your flavours below, then open your Order Bag to confirm
-                  and send directly to Ndweli&apos;s WhatsApp.
+                  Cream Soda — single or mixed. Pick your flavours below, then open your Order Bag
+                  to confirm, request a receipt, and send straight to Ndweli&apos;s WhatsApp.
                 </p>
               </div>
 
@@ -143,15 +186,21 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-5">
+                <div className="grid grid-cols-3 gap-4 border-t border-slate-100 pt-5">
                   <div>
-                    <p className="text-xs text-slate-500">Plain Slushy</p>
+                    <p className="text-xs text-slate-500">Plain</p>
                     <p className="mt-0.5 font-display text-xl font-bold text-slate-900 tabular-nums">
                       R{PLAIN_PRICE}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500">With Sweets or Fruit</p>
+                    <p className="text-xs text-slate-500">Mix Flavours</p>
+                    <p className="mt-0.5 font-display text-xl font-bold text-slate-900 tabular-nums">
+                      R{MIX_PRICE}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">With Extras</p>
                     <p className="mt-0.5 font-display text-xl font-bold text-slate-900 tabular-nums">
                       R{EXTRAS_PRICE}
                     </p>
@@ -184,12 +233,12 @@ export default function App() {
           </div>
         </section>
 
-        {/* Single Unified Flavour & Order Selection */}
+        {/* Single Unified Flavour & Mix Selection */}
         <section id="flavours" className="mx-auto max-w-6xl px-4 pb-16 pt-4 sm:px-6 sm:pb-20">
           <div className="flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-medium text-slate-500">
-                Step 1 · Pick Flavours &amp; Extras · Step 2 · Confirm in Order Bag
+                Step 1 · Pick or Mix Flavours · Step 2 · Confirm &amp; Get Receipt in Order Bag
               </p>
               <h2 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-slate-900">
                 Choose Your Flavours
@@ -199,7 +248,7 @@ export default function App() {
             <div
               role="group"
               aria-label="Filter slushy flavours"
-              className="inline-flex items-center gap-1 self-start rounded-lg bg-slate-200/70 p-1 sm:self-auto"
+              className="flex flex-wrap items-center gap-1 self-start rounded-lg bg-slate-200/70 p-1 sm:self-auto"
             >
               <button
                 type="button"
@@ -210,7 +259,7 @@ export default function App() {
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                All Flavours (5)
+                All (6)
               </button>
               <button
                 type="button"
@@ -234,13 +283,24 @@ export default function App() {
               >
                 Tropical &amp; Classic (2)
               </button>
+              <button
+                type="button"
+                onClick={() => setFilter('mix')}
+                className={`min-h-[36px] rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  filter === 'mix'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Mix Flavours (R{MIX_PRICE})
+              </button>
             </div>
           </div>
 
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredFlavours.map((flavour) => {
               const bagCountForFlavour = bagItems
-                .filter((item) => item.flavourId === flavour.id)
+                .filter((item) => !item.isMix && item.flavourId === flavour.id)
                 .reduce((sum, item) => sum + item.quantity, 0);
 
               return (
@@ -252,6 +312,13 @@ export default function App() {
                 />
               );
             })}
+
+            {showMixCard && (
+              <MixFlavourCard
+                bagCountForMix={bagCountForMix}
+                onAddMixToBag={handleAddMixToBag}
+              />
+            )}
           </div>
 
           {/* Inline Order Confirmation Bar */}
@@ -264,7 +331,7 @@ export default function App() {
               </h3>
               <p className="mt-0.5 text-sm text-slate-600">
                 {totalCups > 0
-                  ? 'Open your Order Bag to review your cups and send straight to Ndweli on WhatsApp.'
+                  ? 'Open your Order Bag to review your cups, view or save a receipt, and send on WhatsApp.'
                   : 'Add one or more flavours above, then open your Order Bag to confirm and order on WhatsApp.'}
               </p>
             </div>
@@ -290,7 +357,7 @@ export default function App() {
             <div id="pricing" className="rounded-xl border border-slate-200 bg-slate-50 p-6 sm:p-8">
               <p className="text-xs font-medium text-slate-500">Simple Menu Pricing</p>
               <h2 className="mt-1.5 font-display text-2xl font-bold text-slate-900">
-                Plain or With Extras
+                Plain, Mixed, or With Extras
               </h2>
               <p className="mt-2 text-sm text-slate-600">
                 Available across all five flavours: Raspberry, Blueberry, Naartjie, Pineapple, and
@@ -302,11 +369,23 @@ export default function App() {
                   <div>
                     <dt className="text-sm font-semibold text-slate-900">Plain Slushy</dt>
                     <dd className="mt-0.5 text-xs text-slate-600">
-                      Pure crushed ice and your choice of flavour syrup.
+                      Pure crushed ice with your single favourite flavour.
                     </dd>
                   </div>
                   <dd className="font-display text-lg font-bold text-slate-900 tabular-nums shrink-0">
                     R{PLAIN_PRICE}
+                  </dd>
+                </div>
+
+                <div className="flex items-baseline justify-between gap-4 py-4">
+                  <div>
+                    <dt className="text-sm font-semibold text-slate-900">Mix Flavours</dt>
+                    <dd className="mt-0.5 text-xs text-slate-600">
+                      Swirl two or more flavours together in one cup.
+                    </dd>
+                  </div>
+                  <dd className="font-display text-lg font-bold text-slate-900 tabular-nums shrink-0">
+                    R{MIX_PRICE}
                   </dd>
                 </div>
 
@@ -336,9 +415,9 @@ export default function App() {
                   {SHOP_LOCATION}
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  Freshly blended in Gaba Kanganama (Maheleheleni). Pick your slushies above, open
-                  your Order Bag to confirm, and tap Order Now on WhatsApp so Ndweli prepares your
-                  cups fresh.
+                  Freshly blended in Gaba Kanganama (Maheleheleni). Pick or mix your slushies
+                  above, open your Order Bag to confirm or save a receipt, and tap Order Now on
+                  WhatsApp so Ndweli prepares your cups fresh.
                 </p>
               </div>
 
@@ -361,7 +440,7 @@ export default function App() {
               Ndweli&apos;s Slushies
             </p>
             <p className="mt-0.5 text-xs text-slate-600">
-              {SHOP_LOCATION} · Plain R{PLAIN_PRICE} · With Extras (Sweets or Fruit) R{EXTRAS_PRICE}
+              {SHOP_LOCATION} · Plain R{PLAIN_PRICE} · Mix R{MIX_PRICE} · With Extras (Sweets or Fruit) R{EXTRAS_PRICE}
             </p>
           </div>
 
