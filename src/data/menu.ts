@@ -9,6 +9,7 @@ import halfAndHalfMixImg from '../assets/images/slushy_half_and_half_mix_1796193
 export type SlushyCategory = 'berry-citrus' | 'tropical-classic';
 export type SlushyStyle = 'plain' | 'extras';
 export type ExtraChoice = 'sweets' | 'fruit' | 'both';
+export type PaymentMethod = 'cash' | 'card';
 
 export interface FlavourItem {
   id: string;
@@ -157,6 +158,7 @@ export interface WhatsAppMessageInput {
   items: OrderLineItem[];
   customerName?: string;
   note?: string;
+  paymentMethod?: PaymentMethod;
   includeReceipt?: boolean;
   orderRef?: string;
 }
@@ -165,7 +167,8 @@ export function formatWhatsAppOrderMessage({
   items,
   customerName,
   note,
-  includeReceipt,
+  paymentMethod = 'cash',
+  includeReceipt = true,
   orderRef,
 }: WhatsAppMessageInput): string {
   const total = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
@@ -191,6 +194,7 @@ export function formatWhatsAppOrderMessage({
 
   lines.push('');
   lines.push(`Total: R${total}`);
+  lines.push(`Payment: ${paymentMethod === 'card' ? 'Card' : 'Cash'}`);
   lines.push(`Location: ${SHOP_LOCATION}`);
 
   if (customerName && customerName.trim()) {
@@ -199,9 +203,12 @@ export function formatWhatsAppOrderMessage({
   if (note && note.trim()) {
     lines.push(`Note: ${note.trim()}`);
   }
-  if (includeReceipt) {
-    lines.push(`Receipt: Yes, please include a receipt${orderRef ? ` (${orderRef})` : ''}`);
+  if (includeReceipt && orderRef) {
+    lines.push(`Order Proof / Receipt Ref: #${orderRef}`);
   }
+
+  lines.push('');
+  lines.push("Thank you for shopping at Ndweli's Slushies!");
 
   return lines.join('\n');
 }
@@ -218,18 +225,19 @@ export function buildWhatsAppHref(phoneRaw: string, message: string): string {
 export function createReceiptCanvasDataUrl(params: {
   items: OrderLineItem[];
   orderRef: string;
+  paymentMethod: PaymentMethod;
   customerName?: string;
   note?: string;
   timestampLabel: string;
 }): string | null {
-  const { items, orderRef, customerName, note, timestampLabel } = params;
+  const { items, orderRef, paymentMethod, customerName, note, timestampLabel } = params;
   const width = 680;
   const lineHeight = 32;
   const itemLinesCount = items.reduce((acc, item) => {
     return acc + (item.isMix && item.mixedFlavours && item.mixedFlavours.length > 2 ? 3 : 2);
   }, 0);
-  const extraMetaLines = (customerName?.trim() ? 1 : 0) + (note?.trim() ? 1 : 0);
-  const height = 380 + itemLinesCount * 28 + extraMetaLines * 28;
+  const extraMetaLines = 1 + (customerName?.trim() ? 1 : 0) + (note?.trim() ? 1 : 0);
+  const height = 400 + itemLinesCount * 28 + extraMetaLines * 28;
 
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -268,13 +276,18 @@ export function createReceiptCanvasDataUrl(params: {
   y += 30;
   ctx.fillStyle = '#0f172a';
   ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(`Receipt #${orderRef}`, 48, y);
+  ctx.fillText(`Customer Proof · Receipt #${orderRef}`, 48, y);
 
   ctx.fillStyle = '#64748b';
   ctx.font = '14px sans-serif';
   ctx.textAlign = 'right';
   ctx.fillText(timestampLabel, width - 48, y);
   ctx.textAlign = 'left';
+
+  y += 26;
+  ctx.fillStyle = '#334155';
+  ctx.font = '15px sans-serif';
+  ctx.fillText(`Payment Method: ${paymentMethod === 'card' ? 'Card' : 'Cash'}`, 48, y);
 
   if (customerName?.trim()) {
     y += 26;
@@ -343,9 +356,9 @@ export function createReceiptCanvasDataUrl(params: {
   ctx.textAlign = 'left';
 
   y += 34;
-  ctx.fillStyle = '#64748b';
-  ctx.font = '14px sans-serif';
-  ctx.fillText("Thank you for supporting Ndweli's Slushies!", 48, y);
+  ctx.fillStyle = '#334155';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.fillText("Thank you for shopping at Ndweli's Slushies!", 48, y);
 
   return canvas.toDataURL('image/png');
 }

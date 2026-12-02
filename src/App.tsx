@@ -158,7 +158,7 @@ export default function App() {
                 <p className="mt-4 text-base leading-relaxed text-slate-600">
                   Five favourite flavours — Raspberry, Blueberry, Naartjie, Pineapple, and
                   Cream Soda — single or mixed. Pick your flavours below, then open your Order Bag
-                  to confirm, request a receipt, and send straight to Ndweli&apos;s WhatsApp.
+                  to choose Cash or Card, save your proof receipt, and send straight to Ndweli&apos;s WhatsApp.
                 </p>
               </div>
 
@@ -238,7 +238,7 @@ export default function App() {
           <div className="flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-medium text-slate-500">
-                Step 1 · Pick or Mix Flavours · Step 2 · Confirm &amp; Get Receipt in Order Bag
+                Step 1 · Pick or Mix Flavours · Step 2 · Confirm &amp; Pay Cash or Card in Order Bag
               </p>
               <h2 className="mt-1.5 font-display text-3xl font-bold tracking-tight text-slate-900">
                 Choose Your Flavours
@@ -331,7 +331,7 @@ export default function App() {
               </h3>
               <p className="mt-0.5 text-sm text-slate-600">
                 {totalCups > 0
-                  ? 'Open your Order Bag to review your cups, view or save a receipt, and send on WhatsApp.'
+                  ? 'Open your Order Bag to review your cups, choose Cash or Card, save your proof receipt, and send on WhatsApp.'
                   : 'Add one or more flavours above, then open your Order Bag to confirm and order on WhatsApp.'}
               </p>
             </div>
@@ -416,8 +416,8 @@ export default function App() {
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
                   Freshly blended in Gaba Kanganama (Maheleheleni). Pick or mix your slushies
-                  above, open your Order Bag to confirm or save a receipt, and tap Order Now on
-                  WhatsApp so Ndweli prepares your cups fresh.
+                  above, open your Order Bag to choose Cash or Card, save your proof receipt, and
+                  tap Order Now on WhatsApp. Thank you for shopping at Ndweli&apos;s Slushies!
                 </p>
               </div>
 
